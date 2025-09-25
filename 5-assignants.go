@@ -1,0 +1,51 @@
+package main
+
+// *MARK: DistributeAnts
+func DistributeAnts(pathsList [][]*Room, antsNumber int) []int {
+	k := len(pathsList)           //nombre de chemins
+	antsPerPath := make([]int, k) //ou antsQueue ?
+	pathsLengths := make([]int, k)
+	//longueur de chaque chemin...
+	for i, p := range pathsList {
+		pathsLengths[i] = len(p) - 1 // ... = nombre d’arêtes/tunnels/tuyaux
+	}
+
+	//algo dit "glouton/greedy":-----------------------------
+	for antsNumber > 0 {
+		//chercher le chemin qui permet un passage rapide
+		minIndex := 0
+		shortest := pathsLengths[0] + antsPerPath[0] //car le 1er chemin de la liste -pathsList[0]- est censé être le plus rapide/court grâce au BFS
+		for i := 1; i < k; i++ {
+			size := pathsLengths[i] + antsPerPath[i]
+			if size < shortest {
+				shortest = size
+				minIndex = i
+			}
+		}
+		antsPerPath[minIndex]++
+		antsNumber--
+	}
+	return antsPerPath //------------------------------------
+}
+
+// *MARK: AssignAnts
+func AssignAnts(pathsList [][]*Room, antsPerPath []int, antsNumber int) []*Ant {
+	var assignedAnts []*Ant
+	antID := 1
+	maxAnts := antsNumber
+
+	for maxAnts > 0 {
+		for i, path := range pathsList {
+			if antsPerPath[i] > 0 {
+				assignedAnts = append(assignedAnts, &Ant{ID: antID, Path: path, Position: 0})
+				antID++
+				antsPerPath[i]--
+				maxAnts--
+				if maxAnts == 0 {
+					break
+				}
+			}
+		}
+	}
+	return assignedAnts
+}

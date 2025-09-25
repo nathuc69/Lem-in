@@ -1,0 +1,49 @@
+package main
+
+type Room struct {
+	Name    string
+	X, Y    int
+	Visited bool
+	Parent  *Room // pour remonter le chemin trouvé
+	Links   []*Room
+}
+
+type Tunnel struct {
+	Name     string
+	Entrance *Room
+	Exit     *Room
+}
+
+type Ant struct {
+	ID       int
+	Path     []*Room
+	Position int // index dans le Path
+}
+
+/////////////////////////////////////////////////////////////////////////////////////////
+
+// arête orientée du graph/network = tunnel/tuyau/branche
+type Edge struct {
+	To, Rev, Capacity, Flow int
+	/*To     // vers quel sommet va cette arête. Si on est en room_out(A), alors 'To' = room_in(B)
+	  Rev      // index de l'arête inverse dans Adj[To]. Quand on envoie du flot dans une arête, on doit aussi mettre à jour l’arête inverse (pour pouvoir "annuler" du flot si besoin).
+	  Capacity // capacité maximale
+	  Flow     // flux actuel*/
+}
+
+// GraphNode se définit comme une liste d’adjacences : pour chaque sommet, ses arêtes sortantes
+type GraphNode struct {
+	//Adj [][]Edge
+	Adj [][]Edge // Adj[u] est une slice d'arêtes qui partent du noeud 'u'
+}
+
+/*Supposons un graphe avec 2 sommets 0 et 1, et une arête 0 -> 1 de capacité 5.
+On ajoute aussi l’arête inverse 1 -> 0 de capacité 0.
+Dans Adj[0], on a : [Edge{To:1, Rev:0, Capacity:5}]
+Dans Adj[1], on a : [Edge{To:0, Rev:0, Capacity:0}]
+Ainsi :
+Adj[0][0] est l’arête 0 -> 1
+Adj[1][0] est l’arête inverse 1 -> 0
+Et grâce à Rev, chacune sait où est son "jumeau"*/
+
+/////////////////////////////////////////////////////////////////////////////////////////
