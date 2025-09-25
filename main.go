@@ -8,11 +8,11 @@ import (
 /*
 0-Lecture des arguments CLI
 1-Récupération des données: 'ReadInput'
-2-Construction du réseau (branches/tunnels/tuyaux et noeuds/salles)
-3-Récupération de l'ensemble des chemins possibles et optimisés (EK)
+2-Construction du réseau abstrait (branches et noeuds)
+3-Récupération de l'ensemble des chemins possibles et optimisés (algo Edmond-Karp)
 4-Impression du fichier d’entrée
-5-Répartition des fourmis (Greedy)
-6-Simulation
+5-Répartition des fourmis (algo Greedy)
+6-Simulation : on envoie la répartition des fourmis à travers les chemins définis par l'analyse du réseau
 */
 
 func main() {
@@ -40,6 +40,9 @@ func main() {
 	}
 
 	//*MARK: 2- BuildNetwork
+	G, source, sink, idToRoom := BuildNetwork(roomsList, tunnelsList, startRoom, endRoom)
+
+	// Trouver les chemins (parallèles et optimisés pour du flux)
 	/*-BFS Breadth-First-Search = trouver le chemin le plus court
 	  -FF Ford-Fulkerson = choisir n'importe quel chemin ou le flux peut encore passer.
 	   L'image est celle d'une 'source' dont on veut acheminer l'eau vers un 'puits'
@@ -48,19 +51,15 @@ func main() {
 	  -EK Edmond-Karp = FF + BFS, acheminer les fourmis/l'eau
 	   le plus vite possible de l'entrée/source vers la sortie/puits
 	   = Notion de flux maximal,
-	   utiliser tous les chemins les plus courts disponibles en parallèle*/
-
-	g, source, sink, idToRoom := BuildNetwork(roomsList, tunnelsList, startRoom, endRoom) //=FF
-
+	   utiliser en parallèle tous les chemins les plus courts disponibles*/
 	//*MARK: 3- GetPaths
-	// Trouver les chemins (parallèles et optimisés pour du flux)
-	flow := EdmondKarp(g, source, sink) //=EK, ie BFS appliqué sur le résultat précédent de FF
+	flow := EdmondKarp(G, source, sink) //=EK, ie BFS appliqué sur le résultat précédent de FF
 	if flow == 0 {
 		fmt.Println("ERROR: invalid data format, no path found.")
 		return
 	}
 
-	pathsList := ExtractPathsFromFlow(g, source, sink, idToRoom)
+	pathsList := ExtractPaths(G, source, sink, idToRoom)
 	if len(pathsList) == 0 {
 		fmt.Println("ERROR: invalid data format, no path between start and end.")
 		return
@@ -77,5 +76,5 @@ func main() {
 
 	//*MARK: 6- RunSimulation
 	// Lancement de simulation tour à tour
-	RunSimulation(assignedAnts)
+	RunSimulation(assignedAnts, tunnelsList)
 }

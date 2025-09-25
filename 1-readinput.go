@@ -25,14 +25,14 @@ func ReadInput(path string) ([]*Room, []*Tunnel, *Room, *Room, int, error) {
 
 	scanner := bufio.NewScanner(file)
 	if !scanner.Scan() {
-		return nil, nil, nil, nil, 0, fmt.Errorf("empty file")
+		return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, empty file")
 	}
 
 	// Récupérer le nombre de fourmis
 	firstLine := strings.TrimSpace(scanner.Text())
 	antsNumber, err = strconv.Atoi(firstLine)
 	if err != nil {
-		return nil, nil, nil, nil, 0, fmt.Errorf("invalid ants number: %v", err)
+		return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, invalid 🐜 number: %v", err)
 	}
 
 	isStartRoom := false
@@ -59,13 +59,13 @@ func ReadInput(path string) ([]*Room, []*Tunnel, *Room, *Room, int, error) {
 
 		parts := strings.Fields(line)
 
-		// Identifier une salle: * * *
+		// Identifier une salle:
 		if len(parts) == 3 {
 			name := parts[0]
 			x, errX := strconv.Atoi(parts[1])
 			y, errY := strconv.Atoi(parts[2])
 			if errX != nil || errY != nil {
-				return nil, nil, nil, nil, 0, fmt.Errorf("invalid room coordinates: %q", name)
+				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, invalid room coordinates: %q", name)
 			}
 			room := &Room{Name: name, X: x, Y: y}
 
@@ -101,10 +101,10 @@ func ReadInput(path string) ([]*Room, []*Tunnel, *Room, *Room, int, error) {
 					tunnelsList = append(tunnelsList, tunnel)
 				}
 			} else {
-				return nil, nil, nil, nil, 0, fmt.Errorf("invalid 'tunnel' format: %q", line)
+				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, invalid 'tunnel' format: %q", line)
 			}
 		} else if strings.Contains(line, "-") {
-			return nil, nil, nil, nil, 0, fmt.Errorf("invalid 'tunnel' format: %q", line)
+			return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, invalid 'tunnel' format: %q", line)
 		}
 	}
 

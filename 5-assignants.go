@@ -2,10 +2,9 @@ package main
 
 // *MARK: DistributeAnts
 func DistributeAnts(pathsList [][]*Room, antsNumber int) []int {
-	k := len(pathsList)           //nombre de chemins
-	antsPerPath := make([]int, k) //ou antsQueue ?
-	pathsLengths := make([]int, k)
-	//longueur de chaque chemin...
+	k := len(pathsList)            //nombre de chemins
+	antsPerPath := make([]int, k)  //ou antsQueue ? tableau qui liste combien de fourmis vont sur chaque chemin
+	pathsLengths := make([]int, k) //longueur de chaque chemin...
 	for i, p := range pathsList {
 		pathsLengths[i] = len(p) - 1 // ... = nombre d’arêtes/tunnels/tuyaux
 	}
@@ -37,7 +36,7 @@ func AssignAnts(pathsList [][]*Room, antsPerPath []int, antsNumber int) []*Ant {
 	for maxAnts > 0 {
 		for i, path := range pathsList {
 			if antsPerPath[i] > 0 {
-				assignedAnts = append(assignedAnts, &Ant{ID: antID, Path: path, Position: 0})
+				assignedAnts = append(assignedAnts, &Ant{ID: antID, Path: path, Position: 0}) //on "construit" une fourmi
 				antID++
 				antsPerPath[i]--
 				maxAnts--

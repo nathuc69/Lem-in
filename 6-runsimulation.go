@@ -5,7 +5,16 @@ import (
 	"strings"
 )
 
-func RunSimulation(assignedAnts []*Ant) {
+func findTunnel(a, b *Room, tunnels []*Tunnel) *Tunnel {
+	for _, t := range tunnels {
+		if (t.Entrance == a && t.Exit == b) || (t.Entrance == b && t.Exit == a) {
+			return t
+		}
+	}
+	return nil
+}
+
+func RunSimulation(assignedAnts []*Ant, tunnelsList []*Tunnel) {
 	if len(assignedAnts) == 0 {
 		return
 	}
@@ -14,8 +23,8 @@ func RunSimulation(assignedAnts []*Ant) {
 	occupied := make(map[string]int)
 
 	// 'startRoom' et 'endRoom' peuvent contenir plusieurs fourmis, elles sont exclues de 'occupied'
-	startRoomName := assignedAnts[0].Path[0].Name
-	endRoomName := assignedAnts[0].Path[len(assignedAnts[0].Path)-1].Name
+	startRoom := assignedAnts[0].Path[0].Name
+	endRoom := assignedAnts[0].Path[len(assignedAnts[0].Path)-1].Name
 
 	total := len(assignedAnts)
 	finished := 0
@@ -33,39 +42,29 @@ func RunSimulation(assignedAnts []*Ant) {
 			currRoom := ant.Path[ant.Position]
 			nextRoom := ant.Path[ant.Position+1]
 
-			//générer la clé du tunnel curr-next
-			//tunnelKey := fmt.Sprintf("%s-%s", currRoom.Name, nextRoom.Name)
-			//si  tunnels non orientés:
-			//key := fmt.Sprintf("%s-%s", min(curr.Name, next.Name), max(curr.Name, next.Name))
-			var tunnelKey string
-			if currRoom.Name < nextRoom.Name {
-				tunnelKey = currRoom.Name + "-" + nextRoom.Name
-			} else {
-				tunnelKey = nextRoom.Name + "-" + currRoom.Name
+			tunnel := findTunnel(currRoom, nextRoom, tunnelsList)
+			if usedTunnels[tunnel.Name] {
+				continue
 			}
-			if usedTunnels[tunnelKey] {
-				continue //tunnel déjà utilisé ce tour
-			}
+			//marquer le tunnel comme utilisé ce tour
+			usedTunnels[tunnel.Name] = true
 
 			// Vérifier occupation sauf si end
-			if nextRoom.Name != endRoomName {
+			if nextRoom.Name != endRoom {
 				if _, taken := occupied[nextRoom.Name]; taken {
 					continue // bloqué
 				}
 			}
 
 			// Libérer la salle actuelle sauf start
-			if currRoom.Name != startRoomName {
+			if currRoom.Name != startRoom {
 				delete(occupied, currRoom.Name)
 			}
 
 			// Occuper la salle suivante sauf end
-			if nextRoom.Name != endRoomName {
+			if nextRoom.Name != endRoom {
 				occupied[nextRoom.Name] = ant.ID
 			}
-
-			//marquer le tunnel comme utilisé ce tour
-			usedTunnels[tunnelKey] = true
 
 			ant.Position++
 			moves = append(moves, fmt.Sprintf("L%d-%s", ant.ID, nextRoom.Name))
