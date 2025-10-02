@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 )
@@ -77,4 +78,24 @@ func main() {
 	//*MARK: 6- RunSimulation
 	// Lancement de simulation tour à tour
 	RunSimulation(assignedAnts, tunnelsList)
+
+	//*MARK: 7- Visualization
+	if runVisu {
+		export := BuildExport(assignedAnts, roomsList, tunnelsList, startRoom, endRoom)
+		f, err := os.Create("./visu/output.json")
+		if err != nil {
+			fmt.Println("ERROR: cannot create visu/output.json:", err)
+			return
+		}
+		defer f.Close()
+
+		enc := json.NewEncoder(f)
+		enc.SetIndent("", "  ")
+		enc.Encode(export)
+
+		fmt.Println("(visualisation created: visu/output.json)")
+		fmt.Println("now run => `go run visu/server.go`")
+		//fmt.Println("and check http://localhost:8084/index.html")
+		return
+	}
 }

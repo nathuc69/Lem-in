@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Lem-In Visualizer</title>
+  <style>
+    canvas { border: 1px solid #333; background: #fafafa; }
+  </style>
+</head>
+<body>
+  <canvas id="lemIn" width="800" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById("lemIn");
+    const ctx = canvas.getContext("2d");
+
+    // Charger le JSON généré par le programme Go
+    fetch("test.json")
+      .then(res => res.json())
+      .then(data => startVisualizer(data));
+
+    function startVisualizer(data) {
+      const rooms = {};
+      data.rooms.forEach(r => rooms[r.id] = r);
+
+      const links = data.links;
+      const turns = data.turns;
+
+      // Position initiale des fourmis (toutes au start)
+      const ants = {};
+      turns[0].forEach(move => {
+        ants[move.ant] = { x: rooms["start"].x, y: rooms["start"].y, target: rooms[move.room] };
+      });
+
+      let turnIndex = 0;
+      let t = 0; // interpolation 0..1
+
+      function drawRooms() {
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 2;
+        for (const r of Object.values(rooms)) {
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 20, 0, Math.PI*2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#000";
+          ctx.fillText(r.id, r.x-10, r.y+5);
+          ctx.fillStyle = "#fff";
+        }
+      }
+
+      function drawLinks() {
+        ctx.strokeStyle = "#888";
+        ctx.lineWidth = 2;
+        for (const l of links) {
+          const a = rooms[l.from], b = rooms[l.to];
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+
+      function drawAnts() {
+        ctx.fillStyle = "red";
+        for (const antId in ants) {
+          const ant = ants[antId];
+          ctx.beginPath();
+          ctx.arc(ant.x, ant.y, 6, 0, Math.PI*2);
+          ctx.fill();
+        }
+      }
+
+      function updateAnts() {
+        if (turnIndex >= turns.length) return;
+
+        const moves = turns[turnIndex];
+        t += 0.02; // vitesse
+        if (t >= 1) {
+          // Fin du tour → fixer les positions et passer au suivant
+          moves.forEach(move => {
+            ants[move.ant].x = rooms[move.room].x;
+            ants[move.ant].y = rooms[move.room].y;
+          });
+          turnIndex++;
+          t = 0;
+          if (turnIndex < turns.length) {
+            // Préparer les nouvelles cibles
+            turns[turnIndex].forEach(move => {
+              ants[move.ant].target = rooms[move.room];
+              ants[move.ant].from = { x: ants[move.ant].x, y: ants[move.ant].y };
+            });
+          }
+        } else {
+          // Interpolation entre from et target
+          moves.forEach(move => {
+            const ant = ants[move.ant];
+            if (!ant.from) ant.from = { x: ant.x, y: ant.y };
+            ant.x = ant.from.x + (ant.target.x - ant.from.x) * t;
+            ant.y = ant.from.y + (ant.target.y - ant.from.y) * t;
+          });
+        }
+      }
+
+      function loop() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        drawLinks();
+        drawRooms();
+        updateAnts();
+        drawAnts();
+        requestAnimationFrame(loop);
+      }
+
+      loop();
+    }
+  </script>
+</body>
+</html>
