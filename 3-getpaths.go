@@ -1,8 +1,10 @@
 package main
 
+import "lem-in/types"
+
 // BFS Breadth First Search
 // explore le graphe par couches (niveau par niveau)
-func bfs(G *Graph, source, sink int) (bool, [][2]int) {
+func bfs(G *types.Graph, source, sink int) (bool, [][2]int) {
 	n := len(G.Adj)
 	queue := []int{source} //démarage des sommets à explorer
 	levels := make([]int, n)
@@ -51,7 +53,7 @@ En remontant les parents depuis sink, on reconstruit le chemin complet : source 
 */
 
 // *MARK: EdmondKarp
-func EdmondKarp(G *Graph, source, sink int) int {
+func EdmondKarp(G *types.Graph, source, sink int) int {
 	flow := 0
 
 	for {
@@ -77,7 +79,7 @@ func EdmondKarp(G *Graph, source, sink int) int {
 
 // DFS Depth First Search - sur les arcs de flow == 1 pour reconstruire les chemins
 // explore le graphe en profondeur (on suit un chemin jusqu’au bout avant de revenir en arrière)
-func dfsFindPath(G *Graph, u, sink int, visited []bool, path *[]int) bool {
+func dfsFindPath(G *types.Graph, u, sink int, visited []bool, path *[]int) bool {
 	if u == sink {
 		*path = append(*path, u)
 		return true
@@ -104,8 +106,8 @@ func dfsFindPath(G *Graph, u, sink int, visited []bool, path *[]int) bool {
 
 // *MARK: ExtractPaths
 // Extraction des chemins après Edmond-Karp
-func ExtractPaths(G *Graph, source, sink int, idToRoom map[int]*Room) [][]*Room {
-	var paths [][]*Room
+func ExtractPaths(G *types.Graph, source, sink int, idToRoom map[int]*types.Room) [][]*types.Room {
+	var paths [][]*types.Room
 
 	for {
 		visited := make([]bool, len(G.Adj))
@@ -114,7 +116,7 @@ func ExtractPaths(G *Graph, source, sink int, idToRoom map[int]*Room) [][]*Room 
 			break
 		}
 		//convertir en chemin de salles
-		var roomPath []*Room
+		var roomPath []*types.Room
 		for _, node := range path {
 			if node%2 == 0 { // noeud "in"
 				roomID := node / 2

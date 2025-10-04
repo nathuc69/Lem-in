@@ -1,8 +1,8 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
+	"lem-in/visu/export"
 	"os"
 )
 
@@ -11,20 +11,32 @@ import (
 1-Récupération des données: 'ReadInput'
 2-Construction du réseau abstrait (branches et noeuds)
 3-Récupération de l'ensemble des chemins possibles et optimisés (algo Edmond-Karp)
-4-Impression du fichier d’entrée
-5-Répartition des fourmis (algo Greedy)
+4-Répartition des fourmis (algo Greedy)
+5-Impression du fichier d’entrée
 6-Simulation : on envoie la répartition des fourmis à travers les chemins définis par l'analyse du réseau
+7-Exportation des données des tour à tour pour un visualizer
 */
 
 func main() {
 	//*MARK: 0- os.args
-	if len(os.Args) > 2 {
-		fmt.Println("ERROR: Too Many Arguments 🐜🐜🐜\n[USAGE] go run . <input-file>(without '.txt')")
+	if len(os.Args) < 2 || len(os.Args) > 3 {
+		fmt.Println("ERROR: Wrong number of arguments 🐜🐜🐜\n[USAGE CLI:] go run . <input-file(without '.txt')>\n[VISUALIZER:] go run . <input-file(without '.txt')> visual")
 		return
 	}
+
 	data := "test0" // Par défaut on lance le 'test0.txt'...
-	if len(os.Args) == 2 {
+	if len(os.Args) >= 2 {
 		data = os.Args[1] //...sinon ce sera le fichier passé en argument
+	}
+
+	var runVisu bool
+	if len(os.Args) == 3 {
+		if os.Args[2] == "visual" {
+			runVisu = true
+		} else {
+			fmt.Println("ERROR: wrong command\n[VISUALIZER:] go run . <input-file(without '.txt')> visual")
+			return
+		}
 	}
 
 	//*MARK: 1- ReadInput
@@ -66,36 +78,36 @@ func main() {
 		return
 	}
 
-	//*MARK: 4- PrintInput
-	// Affichage terminal des données d'Input
-	PrintInputFile("./test/" + data + ".txt")
-
-	//*MARK: 5- AssignAnts
+	//*MARK: 4- AssignAnts
 	// Ordonnancement des fourmis/flux
 	antsPerPath := DistributeAnts(pathsList, antsNumber)
 	assignedAnts := AssignAnts(pathsList, antsPerPath, antsNumber)
+
+	//*MARK: 7- Visualization V2
+	if runVisu {
+		err := export.BuildExport(
+			assignedAnts,
+			roomsList,
+			tunnelsList,
+			startRoom,
+			endRoom,
+			"./visu/output.json")
+		if err != nil {
+			fmt.Println("ERROR: cannot create visu/output.json:", err)
+			return
+		}
+
+		fmt.Println("visual data created: 'visu/output.json'")
+		fmt.Println("now launch server => `go run visu/server.go`")
+		return
+	}
+
+	//*MARK: 5- PrintInput
+	// Affichage terminal des données d'Input
+	PrintInputFile("./test/" + data + ".txt")
 
 	//*MARK: 6- RunSimulation
 	// Lancement de simulation tour à tour
 	RunSimulation(assignedAnts, tunnelsList)
 
-	//*MARK: 7- Visualization
-	if runVisu {
-		export := BuildExport(assignedAnts, roomsList, tunnelsList, startRoom, endRoom)
-		f, err := os.Create("./visu/output.json")
-		if err != nil {
-			fmt.Println("ERROR: cannot create visu/output.json:", err)
-			return
-		}
-		defer f.Close()
-
-		enc := json.NewEncoder(f)
-		enc.SetIndent("", "  ")
-		enc.Encode(export)
-
-		fmt.Println("(visualisation created: visu/output.json)")
-		fmt.Println("now run => `go run visu/server.go`")
-		//fmt.Println("and check http://localhost:8084/index.html")
-		return
-	}
 }

@@ -3,24 +3,29 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"lem-in/types"
 	"os"
 	"strconv"
 	"strings"
 )
 
-func ReadInput(path string) ([]*Room, []*Tunnel, *Room, *Room, int, error) {
+// *MARK: ReadInput
+func ReadInput(path string) ([]*types.Room, []*types.Tunnel, *types.Room, *types.Room, int, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, nil, nil, nil, 0, err
 	}
 	defer file.Close()
 
-	var roomsList []*Room
-	roomsMap := make(map[string]*Room)
+	var roomsList []*types.Room
+	roomsMap := make(map[string]*types.Room)
 	//clé: nom d'une salle (string) ; valeur: pointeur vers cette salle (*Room)
 	//objet temporaire pour cibler une salle (*Room) par son nom
-	var startRoom, endRoom *Room
-	var tunnelsList []*Tunnel
+	coordsSeen := make(map[string]bool)
+	tunnelsSeen := make(map[string]bool)
+
+	var startRoom, endRoom *types.Room
+	var tunnelsList []*types.Tunnel
 	var antsNumber int
 
 	scanner := bufio.NewScanner(file)
@@ -67,7 +72,18 @@ func ReadInput(path string) ([]*Room, []*Tunnel, *Room, *Room, int, error) {
 			if errX != nil || errY != nil {
 				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, invalid room coordinates: %q", name)
 			}
-			room := &Room{Name: name, X: x, Y: y}
+
+			// Vérif doublons----------------------------
+			if _, exists := roomsMap[name]; exists {
+				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, duplicate room name: %s", name)
+			}
+			coordKey := fmt.Sprintf("%d,%d", x, y)
+			if coordsSeen[coordKey] {
+				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, duplicate room coordinates: %s", coordKey)
+			}
+			coordsSeen[coordKey] = true //---------------
+
+			room := &types.Room{Name: name, X: x, Y: y}
 
 			/* chaque salle est injectée dans la liste des salles,
 			et dans le tableau des salles*/
@@ -86,13 +102,13 @@ func ReadInput(path string) ([]*Room, []*Tunnel, *Room, *Room, int, error) {
 		}
 
 		// Identifier un tunnel: A-B
-		if strings.Count(line, "-") == 1 && !strings.Contains(line, " ") {
+		/*if strings.Count(line, "-") == 1 && !strings.Contains(line, " ") {
 			bookends := strings.Split(line, "-")
 			if len(bookends) == 2 && bookends[0] != "" && bookends[1] != "" {
 				roomA := roomsMap[bookends[0]] //j'utilise le tableau des salles pour viser une salle par son nom
 				roomB := roomsMap[bookends[1]]
 				if roomA != nil && roomB != nil {
-					tunnel := &Tunnel{
+					tunnel := &types.Tunnel{
 						Name: fmt.Sprintf("%s-%s", roomA.Name, roomB.Name),
 						//sinon: Name: strconv.Itoa(roomA.Name) + "-" + strconv.Itoa(roomB.Name)
 						Entrance: roomA,
@@ -105,14 +121,93 @@ func ReadInput(path string) ([]*Room, []*Tunnel, *Room, *Room, int, error) {
 			}
 		} else if strings.Contains(line, "-") {
 			return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, invalid 'tunnel' format: %q", line)
+		}*/
+
+		if strings.Count(line, "-") == 1 && !strings.Contains(line, " ") {
+			bookends := strings.Split(line, "-")
+			if len(bookends) != 2 {
+				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, invalid tunnel: %q", line)
+			}
+			a, b := bookends[0], bookends[1]
+			roomA, okA := roomsMap[a]
+			roomB, okB := roomsMap[b]
+			if !okA || !okB {
+				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, tunnel references unknown room: %q", line)
+			}
+			if a == b {
+				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, self-link detected: %q", line)
+			}
+
+			key1 := a + "-" + b
+			key2 := b + "-" + a
+			if tunnelsSeen[key1] || tunnelsSeen[key2] {
+				return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, duplicate tunnel: %q", line)
+			}
+			tunnelsSeen[key1] = true
+
+			tunnel := &types.Tunnel{
+				Name:     fmt.Sprintf("%s-%s", a, b),
+				Entrance: roomA,
+				Exit:     roomB,
+			}
+			tunnelsList = append(tunnelsList, tunnel)
+			continue
 		}
+		// Sinon → format invalide
+		return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, unrecognized line: %q", line)
 	}
 
 	if err := scanner.Err(); err != nil {
 		return nil, nil, nil, nil, 0, err
 	}
 
+	if startRoom == nil || endRoom == nil {
+		return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, missing start or end room")
+	}
+	if len(roomsList) == 0 {
+		return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, no rooms defined")
+	}
+	if len(tunnelsList) == 0 {
+		return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, no tunnels defined")
+	}
+	if antsNumber <= 0 {
+		return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, invalid number of ants: %d", antsNumber)
+	}
+	// Vérification de connectivité
+	if !pathExists(startRoom, endRoom, tunnelsList) {
+		return nil, nil, nil, nil, 0, fmt.Errorf("ERROR: invalid data format, no path between start and end")
+	}
+
 	return roomsList, tunnelsList, startRoom, endRoom, antsNumber, nil
+}
+
+// BFS simple pour vérifier la connectivité entre start et end
+// *MARK: pathExists
+func pathExists(start, end *types.Room, tunnels []*types.Tunnel) bool {
+	visited := make(map[*types.Room]bool)
+	queue := []*types.Room{start}
+	visited[start] = true
+
+	adj := make(map[*types.Room][]*types.Room)
+	for _, t := range tunnels {
+		adj[t.Entrance] = append(adj[t.Entrance], t.Exit)
+		adj[t.Exit] = append(adj[t.Exit], t.Entrance) // graphe non orienté
+	}
+
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		if cur == end {
+			return true
+		}
+		for _, neigh := range adj[cur] {
+			if !visited[neigh] {
+				visited[neigh] = true
+				queue = append(queue, neigh)
+			}
+		}
+	}
+	return false
 }
 
 // Affichage des input pour debug /////////////////////////////////////

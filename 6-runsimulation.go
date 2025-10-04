@@ -2,10 +2,11 @@ package main
 
 import (
 	"fmt"
+	"lem-in/types"
 	"strings"
 )
 
-func findTunnel(a, b *Room, tunnels []*Tunnel) *Tunnel {
+func findTunnel(a, b *types.Room, tunnels []*types.Tunnel) *types.Tunnel {
 	for _, t := range tunnels {
 		if (t.Entrance == a && t.Exit == b) || (t.Entrance == b && t.Exit == a) {
 			return t
@@ -14,7 +15,7 @@ func findTunnel(a, b *Room, tunnels []*Tunnel) *Tunnel {
 	return nil
 }
 
-func RunSimulation(assignedAnts []*Ant, tunnelsList []*Tunnel) {
+func RunSimulation(assignedAnts []*types.Ant, tunnelsList []*types.Tunnel) {
 	if len(assignedAnts) == 0 {
 		return
 	}
