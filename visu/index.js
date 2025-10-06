@@ -7,7 +7,7 @@ fetch("output.json")
 .then(data => startVisualizer(data));
 
 function toCanvasCoords(r) {
-  return { x: r.x * 70 + 50, y: r.y * 70 + 50 };
+  return { x: r.x * 60 + 40, y: r.y * 60 + 40 };
 }
 
 function startVisualizer(data) {
