@@ -9,8 +9,8 @@ import (
 /*
 0-Lecture des arguments CLI
 1-Récupération des données: 'ReadInput'
-2-Construction du réseau abstrait (branches et noeuds)
-3-Récupération de l'ensemble des chemins possibles et optimisés (algo Edmond-Karp)
+2-Construction du graphe de flot (Tree) abstrait (arêtes et noeuds/sommets)
+3-Récupération de l'ensemble des chemins possibles et optimisés (algo BFS+Edmond-Karp+DFS)
 4-Répartition des fourmis (algo Greedy)
 5-Impression du fichier d’entrée
 6-Simulation : on envoie la répartition des fourmis à travers les chemins définis par l'analyse du réseau
@@ -52,8 +52,8 @@ func main() {
 		return
 	}
 
-	//*MARK: 2- BuildNetwork
-	G, source, sink, idToRoom := BuildNetwork(roomsList, tunnelsList, startRoom, endRoom)
+	//*MARK: 2- BuildTree
+	G, source, sink, idToRoom := BuildTree(roomsList, tunnelsList, startRoom, endRoom)
 
 	// Trouver les chemins (parallèles et optimisés pour du flux)
 	/*-BFS Breadth-First-Search = trouver le chemin le plus court
