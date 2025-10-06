@@ -1,16 +1,6 @@
 package main
 
-// fonction ajouter une arête/tunnel/tuyau/branche
-func (G *Graph) AddEdge(from, to, capacity int) {
-	G.Adj[from] = append(G.Adj[from], Edge{
-		To:       to,
-		Rev:      len(G.Adj[to]),
-		Capacity: capacity})
-	G.Adj[to] = append(G.Adj[to], Edge{
-		To:       from,
-		Rev:      len(G.Adj[from]) - 1,
-		Capacity: 0}) // edge reverse
-}
+import "lem-in/types"
 
 func inID(i int) int  { return i * 2 }   // i*2 = room_in
 func outID(i int) int { return i*2 + 1 } //i*2+1 = room_out
@@ -21,10 +11,10 @@ la ième salle a un sommet d'entrée d'indice 2i, sortie : 2i+1*/
 
 // *MARK: BuildNetwork
 // BuildNetwork crée le graph/réseau, orienté, avec divisions des noeuds/salles (room_in -> room_out)
-func BuildNetwork(roomsList []*Room, tunnelsList []*Tunnel, startRoom, endRoom *Room) (*Graph, int, int, map[int]*Room) {
+func BuildNetwork(roomsList []*types.Room, tunnelsList []*types.Tunnel, startRoom, endRoom *types.Room) (*types.Graph, int, int, map[int]*types.Room) {
 	n := len(roomsList)
 	nameToID := make(map[string]int)
-	idToRoom := make(map[int]*Room)
+	idToRoom := make(map[int]*types.Room)
 
 	for i, r := range roomsList {
 		nameToID[r.Name] = i
@@ -33,7 +23,7 @@ func BuildNetwork(roomsList []*Room, tunnelsList []*Tunnel, startRoom, endRoom *
 
 	// initialiser tout le réseau vide a "n" noeuds/salles
 	graphSize := n * 2 // 2n sommets
-	G := &Graph{Adj: make([][]Edge, graphSize)}
+	G := &types.Graph{Adj: make([][]types.Edge, graphSize)}
 
 	// Ajouter "arcs internes" room_in -> room_out
 	for i, r := range roomsList {
